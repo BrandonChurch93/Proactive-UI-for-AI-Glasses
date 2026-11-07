@@ -2,6 +2,7 @@ import {
   LOOK_AWAY_S,
   PLACE_BY_ID,
   PLACES,
+  DEMO_LANE,
   WALK,
   isScenarioId,
   angleOffAxis,
@@ -21,6 +22,7 @@ import {
   type CameraPose,
   type Crosswalk,
   type Entity,
+  type Level,
   type LiveValue,
   type Notification,
   type ThreadLine,
@@ -41,7 +43,9 @@ import { ALBEDO, buildLayout, type BlockLayout } from './layout';
 import { SouthSignal } from './crossing';
 import { People, type ScriptedPerson } from './people';
 import { Head, STEEP, ScriptedReviewer, type Events } from './reviewer';
-import { START, crossingAnchor, doorSpur, nearestS, onWalkingLine, routeLoop, routeTo, type Route } from './route';
+import { DemoHead } from './demohead';
+import { hashString } from './random';
+import { START, crossingAnchor, doorSpur, nearestS, onWalkingLine, routeLoop, routeTo, type Lane, type Route } from './route';
 import { LANE_BY_ID, Traffic, type ScriptedVehicle, type Vehicle } from './traffic';
 import { DOOR_READ_S, DOOR_S, Wearer } from './wearer';
 
@@ -67,6 +71,9 @@ export interface LiveInput {
 
 const GAZE_ACQUIRE = (3.5 * Math.PI) / 180;
 const GAZE_RELEASE = (6.0 * Math.PI) / 180;
+// A rest at the vanishing point is not a look at what stands there.
+const REST_LOOK_M = 35;
+const DEMO_CLEARANCE_M = 2.5;
 
 
 export interface Plan {
@@ -87,6 +94,10 @@ export class Sim {
   private readonly settle = new Settle();
   readonly reviewer: ScriptedReviewer;
   readonly backdrop: Backdrop;
+  readonly demoHead: DemoHead | null;
+  private readonly lane: Lane | undefined;
+  private readonly stops: { t: number; s: number }[];
+  private readonly levels = new Map<string, Level>();
   viewport: Viewport;
   t: number;
   scripted = true;
@@ -117,16 +128,19 @@ export class Sim {
     const signal = opts.demo?.signal ?? WALK.signal;
     this.signal = { at: 0, leg: 'avenue', state: signal.state, secondsLeft: signal.secondsLeft };
     this.south = new SouthSignal(-WARMUP, false);
+    const demo = opts.demo;
+    this.lane = demo ? { ...DEMO_LANE, ...demo.lane } : undefined;
+    this.stops = (demo?.reviewer ?? []).flatMap((b) => (b.kind === 'stop' ? [{ t: b.t, s: b.s }] : []));
     this.wearer = new Wearer(
       {
         speeds: WALK.speeds,
-        pace: WALK.pace,
+        pace: demo?.pace ?? WALK.pace,
         signal: (leg, t) => (leg === 'south' ? this.south.read(t) : readSignal(this.signal, leg, t)),
         ask: (leg, t) => {
           if (leg === 'south') this.south.request(t);
         },
       },
-      routeLoop(START),
+      routeLoop(START, this.lane),
     );
     this.holdUntil = opts.demo?.holdS ?? WALK.holdS;
     this.reviewer = new ScriptedReviewer(opts.demo?.reviewer ?? WALK.recordings[scenario].beats);
@@ -139,8 +153,10 @@ export class Sim {
     this.worldBeats = opts.demo?.beats ?? WALK.beats;
     this.timeline = this.worldBeats.filter((b) => !b.after);
     this.traffic = new Traffic(seed, this.signal, this.scriptedVehicles(this.timeline), -WARMUP, () => this.south.vehicle());
-    this.people = new People({ seed, signal: this.signal, avoidCrosswalks: ['avenue', 'cross'], scripted: this.scriptedPeople(this.timeline), ...(opts.demo?.absent ? { absent: opts.demo.absent } : {}) }, -WARMUP);
+    this.people = new People({ seed, signal: this.signal, avoidCrosswalks: ['avenue', 'cross'], scripted: this.scriptedPeople(this.timeline), ...(opts.demo?.absent ? { absent: opts.demo.absent } : {}), ...(opts.demo ? { clearance: DEMO_CLEARANCE_M } : {}) }, -WARMUP);
     this.head = new Head(this.wearer.bodyYaw + 0.26, 0.05);
+    this.demoHead = demo ? new DemoHead(demo.reviewer, demo.seed ?? hashString(demo.id), this.wearer.bodyYaw, 0) : null;
+    if (this.demoHead) this.head.set(this.demoHead.yaw, this.demoHead.pitch);
     this.t = -WARMUP;
     const dt = 1 / SIM_HZ;
     let held = false;
@@ -197,7 +213,8 @@ export class Sim {
     const out: ScriptedPerson[] = [];
     for (const b of beats) {
       if (b.kind === 'person') {
-        out.push({ id: b.id, path: [{ x: 6.2, n: 89.9 }, { x: 16, n: 89.85 }, { x: 24, n: 89.2 }, { x: 31.5, n: 84.2 }], speed: b.speed, spawnAt: b.t - 1 });
+        if (b.stand) out.push({ id: b.id, path: [{ x: b.stand.x, n: b.stand.n }], speed: 0, spawnAt: b.t, anim: 'wait', facePoint: v3(b.stand.faceX, 0, zOf(b.stand.faceN)), ...(b.stand.look !== undefined ? { look: b.stand.look } : {}) });
+        else out.push({ id: b.id, path: [{ x: 6.2, n: 89.9 }, { x: 16, n: 89.85 }, { x: 24, n: 89.2 }, { x: 31.5, n: 84.2 }], speed: b.speed ?? 1.3, spawnAt: b.t - 1 });
       }
     }
     return out;
@@ -240,7 +257,7 @@ export class Sim {
     if (w.holding && t >= this.holdUntil - 1e-9) this.release(t);
     if (w.arrivedAt !== null && w.route.target === 'start') {
       this.lap++;
-      w.setRoute(routeLoop(START));
+      w.setRoute(routeLoop(START, this.lane));
       w.holding = true;
       this.holdUntil = t + WALK.holdS;
       this.south.hold(t);
@@ -262,12 +279,12 @@ export class Sim {
   private reroute(target: string, t: number): void {
     const w = this.wearer;
     const at = w.where();
-    w.setRoute(target === 'start' ? routeLoop(at) : routeTo(at, target));
+    w.setRoute(target === 'start' ? routeLoop(at, this.lane) : routeTo(at, target, this.lane));
     this.reroutes.push({ t, to: target });
   }
 
   private walkSeconds(id: string): number {
-    const r = this.route.target === id ? this.route.length - this.wearer.s : routeTo(this.wearer.where(), id).length;
+    const r = this.route.target === id ? this.route.length - this.wearer.s : routeTo(this.wearer.where(), id, this.lane).length;
     return Math.round(r / WALK.speeds.walk);
   }
 
@@ -287,6 +304,12 @@ export class Sim {
     if (id.startsWith('signal:')) {
       const leg = id === 'signal:south' ? 'south' : id === 'signal:cross-east' ? 'cross' : 'avenue';
       return crossingAnchor(leg, this.wearer.pos.x < 0);
+    }
+    if (id.startsWith('vehicle:')) {
+      const v = this.traffic.vehicles.find((q) => q.id === id.slice(8));
+      if (!v) return undefined;
+      const p = this.traffic.pose(v).pos;
+      return v3(p.x, 2, p.z);
     }
     if (id === 'scaffolding') return v3(10.4, 2.8, zOf(52.6));
     return undefined;
@@ -318,6 +341,7 @@ export class Sim {
       // Live, there is no question at the corner: the walk is its scenario from the first step, and the light waits for a place to be chosen.
       this.startIntent(this.scenario, t1);
     }
+    for (const x of this.stops) if (x.t > t0 + 1e-9 && x.t <= t1 + 1e-9) this.wearer.halt(t1 + x.s);
     this.south.step(t1);
     this.navigate(t1);
     this.wearer.step(t1, dt);
@@ -326,7 +350,11 @@ export class Sim {
     const door = this.wearer.arrivedAt !== null && this.dwelling(t1) && this.wearer.route.target !== 'start' ? PLACE_BY_ID.get(this.wearer.route.target) : undefined;
     const side = door && door.side !== 'X' ? (door.side === 'E' ? 1 : -1) : 0;
     this.people.step(t1, dt, this.wearer.pos, this.wearer.speed > 0.2, side, door && onWalkingLine(door) ? -side : side);
-    if (this.scripted) {
+    if (this.demoHead) {
+      const w = this.wearer;
+      this.demoHead.step({ t: t1, eye: w.pos, bodyYaw: w.bodyYaw, speed: w.speed, stopped: w.state === 'stopped', anchorOf: this.anchorOf, levelOf: (id) => this.levels.get(id) }, dt);
+      this.head.snap(dt, this.demoHead.yaw, this.demoHead.pitch);
+    } else if (this.scripted) {
       const aim = this.reviewer.aim(t1, this.wearer.pos, this.wearer.bodyYaw, this.anchorOf, this.wearer.state === 'crossing');
       this.head.step(dt, aim.yaw, aim.pitch, aim.omega);
     } else {
@@ -347,7 +375,8 @@ export class Sim {
 
   private updateGaze(t: number): void {
     let id: string | null = null;
-    if (this.scripted) {
+    if (this.demoHead) id = this.demoHead.look ?? (this.demoHead.resting ? this.restingOn() : null);
+    else if (this.scripted) {
       const want = this.reviewer.gazeId(t);
       if (want?.startsWith('pocket:')) id = want;
       else if (want) {
@@ -367,6 +396,29 @@ export class Sim {
       this.gazeTarget = id;
       this.gazeSince = back ? this.lostGaze!.since + (t - this.lostGaze!.at) : !this.scripted && this.live.gazeSince !== undefined ? Math.min(t, this.live.gazeSince) : t;
     }
+  }
+
+  // A rest that lands on a sign is a look, and the glass answers it as the rules say.
+  private restingOn(): string | null {
+    let best: string | null = null;
+    let bestOff = Infinity;
+    for (const p of PLACES) {
+      const a = this.anchors.get(p.id)!;
+      if (dist(a, this.wearer.pos) > REST_LOOK_M) continue;
+      const off = this.offTarget(a);
+      if (off < (p.id === this.gazeTarget ? GAZE_RELEASE : GAZE_ACQUIRE) && off < bestOff) {
+        best = p.id;
+        bestOff = off;
+      }
+    }
+    return best;
+  }
+
+  // What the brain has up, for a demo's reads: the beat only promises not to leave before the level arrives.
+  saw(items: readonly { id: string; level: Level }[]): void {
+    if (!this.demoHead) return;
+    this.levels.clear();
+    for (const d of items) this.levels.set(d.id, d.level);
   }
 
   offTarget(a: Vec3): number {

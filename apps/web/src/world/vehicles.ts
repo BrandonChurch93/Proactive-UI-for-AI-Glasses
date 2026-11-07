@@ -37,11 +37,20 @@ interface Baked {
   textured?: THREE.Material;
 }
 
+// White paint held under the road paint's 0.58 albedo, since a car's roof faces the sun: any brighter and it crosses the bloom threshold and goes to a flat blob.
+const WHITE_ALBEDO = 0.5;
+
+function calibrated(c: THREE.Color): THREE.Color {
+  const hi = Math.max(c.r, c.g, c.b);
+  return Math.min(c.r, c.g, c.b) > WHITE_ALBEDO * 0.8 && hi > WHITE_ALBEDO ? c.clone().multiplyScalar(WHITE_ALBEDO / hi) : c;
+}
+
 function surface(name: string, color: THREE.Color, paint: boolean): { rough: number; metal: number } {
   if (/window/i.test(name)) return { rough: 0.06, metal: 0.85 };
   if (/light/i.test(name)) return { rough: 0.2, metal: 0.1 };
   if (/black|grey/i.test(name)) return { rough: 0.7, metal: 0.1 };
-  if (paint) return { rough: 0.3, metal: 0.35 };
+  // Not a mirror: at 0.3 rough the sun's highlight on a pale roof crossed the bloom threshold and took the panel with it.
+  if (paint) return { rough: 0.72, metal: 0.04 };
   return { rough: color.r + color.g + color.b > 2 ? 0.45 : 0.55, metal: 0.15 };
 }
 
@@ -88,7 +97,7 @@ async function bake(name: string): Promise<Baked> {
     const metal = new Float32Array(n);
     for (const gr of groups) {
       const mat = mats[gr.materialIndex ?? 0] ?? mats[0]!;
-      const c = mat.color ?? new THREE.Color(1, 1, 1);
+      const c = calibrated(mat.color ?? new THREE.Color(1, 1, 1));
       const isPaint = mat === paintMat && PAINTABLE.has(name);
       const sf = surface(mat.name, c, mat === paintMat);
       for (let i = gr.start; i < Math.min(n, gr.start + gr.count); i++) {
@@ -236,7 +245,7 @@ function buildBus(mats: MaterialLibrary, renderer: THREE.WebGLRenderer): THREE.G
   const L = 12.2;
   const W = 2.55;
   const H = 3.0;
-  const paint = new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: 0.35, metalness: 0.3 });
+  const paint = new THREE.MeshStandardMaterial({ color: calibrated(new THREE.Color(0xe9ecef)), roughness: 0.35, metalness: 0.3 });
   const blueM = new THREE.MeshStandardMaterial({ color: 0x1d4f9a, roughness: 0.4, metalness: 0.3 });
   const glassM = new THREE.MeshStandardMaterial({ color: 0x0b0e12, roughness: 0.06, metalness: 0.85, envMapIntensity: 1.6 });
   const inside = busInterior(renderer);
@@ -420,7 +429,7 @@ export class VehicleView {
       const k = 4.75 / b.baked.length;
       const m = new THREE.Matrix4().compose(new THREE.Vector3(p.pos.x, 0, p.pos.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.heading), new THREE.Vector3(k, k, k));
       const list = byModel.get(name) ?? [];
-      list.push({ m, c: this.batches.get(name)!.baked.textured ? new THREE.Color(1, 1, 1) : new THREE.Color(p.color) });
+      list.push({ m, c: this.batches.get(name)!.baked.textured ? new THREE.Color(1, 1, 1) : calibrated(new THREE.Color(p.color)) });
       byModel.set(name, list);
     }
     for (const [name, list] of byModel) {
@@ -494,7 +503,7 @@ export class VehicleView {
       q.setFromAxisAngle(yAxis, heading);
       this.m4.compose(new THREE.Vector3(pos.x, 0, pos.z), q, new THREE.Vector3(Math.min(k, v.width / b.baked.width), k, k));
       b.body.setMatrixAt(b.body.count, this.m4);
-      b.body.setColorAt(b.body.count, b.baked.textured ? col.setRGB(1, 1, 1) : col.set(v.color));
+      b.body.setColorAt(b.body.count, b.baked.textured ? col.setRGB(1, 1, 1) : calibrated(col.set(v.color)));
       b.body.count++;
       for (const w of b.baked.wheels) {
         if (b.wheelCount >= b.wheels.instanceMatrix.count) break;

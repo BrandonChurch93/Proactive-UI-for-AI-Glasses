@@ -23,6 +23,10 @@ export class World {
   private sim: Sim;
   private dynamic: { update(sim: Sim, dt: number, t: number): void }[] = [];
   private bobPhase = 0;
+  // A demo's walking sway, on the render camera only: the sim's head, the gaze and the brain never see it.
+  sway = 0;
+  private stepPhase = 0;
+  private swayAmp = 0;
   private focus = new THREE.Vector3();
   private curb = 0.15;
 
@@ -75,12 +79,19 @@ export class World {
     const bob = w.state === 'stopped' ? 0 : Math.sin(this.bobPhase * 2) * 0.012 * pace;
     const roll = w.state === 'stopped' ? 0 : Math.sin(this.bobPhase) * 0.002 * pace;
     const pose = sim.cameraPose();
+    const cadence = w.speed < 0.2 ? 0 : w.speed < 0.9 ? 1.5 : w.speed < 1.6 ? 1.9 : 2.2;
+    this.stepPhase += dt * cadence * Math.PI * 2;
+    const walking = this.sway > 0 && w.state !== 'stopped' ? this.sway : 0;
+    this.swayAmp += (walking - this.swayAmp) * Math.min(1, dt / 0.17);
+    const lift = this.sway > 0 ? Math.sin(this.stepPhase) * 0.012 * this.swayAmp : bob;
+    const tilt = this.sway > 0 ? Math.sin(this.stepPhase / 2) * 0.0061 * this.swayAmp : roll;
+    const nod = this.sway > 0 ? Math.sin(this.stepPhase + 0.6) * 0.0035 * this.swayAmp : 0;
     const n = -pose.pos.z;
     const ax = Math.abs(pose.pos.x);
     const curb = ax >= 7 && !(n > 90 && n < 104) ? 0.15 : 0;
     this.curb += (curb - this.curb) * Math.min(1, dt * 6 || 1);
-    camera.position.set(pose.pos.x, pose.pos.y + bob + this.curb, pose.pos.z);
-    camera.rotation.set(pose.pitch, pose.yaw, roll, 'YXZ');
+    camera.position.set(pose.pos.x, pose.pos.y + lift + this.curb, pose.pos.z);
+    camera.rotation.set(pose.pitch + nod, pose.yaw, tilt, 'YXZ');
     camera.updateMatrixWorld();
     const fwd = new THREE.Vector3(-Math.sin(pose.yaw), 0, -Math.cos(pose.yaw));
     this.focus.set(pose.pos.x, 0, pose.pos.z).addScaledVector(fwd, 38);

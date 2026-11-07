@@ -8,8 +8,8 @@ import { arg, ensureServer, launch, waitQuiet } from './lib/browser';
 // look; it measures how much of the stop the expanded view was on the glass at full opacity and what hid it, then
 // turns the head row by row with the viewfinder (the pointer never rests on a row), reads the lifted row and the
 // action's label, pinches with Enter, and reads the confirmation. One line per place; a place fails when the view is
-// on the glass for less than 90% of the stop, when a row of choices does not lift under the look, or when the
-// choice brings no confirmation. --laps 2 visits every place twice; --places a,b limits the list; --hold seconds.
+// on the glass for less than 90% of the stop, when it stands away from reading height, when a row of choices does not lift under the look,
+// or when the choice brings no confirmation. --laps 2 visits every place twice; --places a,b limits the list; --hold seconds.
 // A stop that fails writes its whole trace, every 100 ms from the choice in the menu, to --tracedir (.cache/doors);
 // --keep writes it for every stop.
 const base = arg('base', 'http://localhost:5199/')!;
@@ -240,6 +240,8 @@ async function visit(id: string, lap: number): Promise<void> {
     if (open) await watch(id, Math.max(0, 3 - (open.t - at.t)) + 1, { on: 0, all: 0, why: new Map() });
     const t0 = (await read(id)).t;
     if (shots) await page.screenshot({ path: `${shots}/${id}-lap${lap}-open.png` });
+    // Reading height: the view's center level with the wearer's eyes, within 0.4 m on the plane of the door.
+    const reading = (await page.evaluate(`(() => { const w = window.__app.walk; const a = w.sim.anchorOf('door:${id}'); const q = w.overlay.report().panes.find((x) => x.id === '${id}'); if (!a || !q || q.level !== 'expanded') return null; const y = q.rect.y + q.rect.h / 2; const top = w.bridge.project({ x: a.x, y: 2.08, z: a.z }).y; const low = w.bridge.project({ x: a.x, y: 1.28, z: a.z }).y; return y >= top - 1 && y <= low + 1; })()`)) as boolean | null;
     // The look stays on the place; the viewfinder walks the rows of choices one by one, with the head alone.
     const seen: string[] = [];
     const labels: string[] = [];
@@ -275,9 +277,10 @@ async function visit(id: string, lap: number): Promise<void> {
     const pct = tally.all > 0 ? (100 * tally.on) / tally.all : 0;
     const hid = [...tally.why.entries()].sort((a, b) => b[1] - a[1]).map(([k2, v]) => `${k2} ${v.toFixed(1)} s`).join(', ');
     const asks = PLACES.find((p) => p.id === id)!.expanded?.actions.some((a) => a.primary) ?? false;
-    const fail = !open || inS > 3 || pct < 90 || seen.length < want.length || (asks && !note);
+    if (reading === false) console.log(`   reading: ${await page.evaluate(`(() => { const w = window.__app.walk; const o = w.overlay; const it = [...o.items.values()].find((x) => x.id === '${id}'); const pl = it.placed || {}; const a = w.sim.anchorOf('door:${id}'); return JSON.stringify({ rect: it.cur.rect, v: pl.vertical, al: pl.align, fy: pl.fy, hold: it.hold && { off: it.hold.off, fy: it.hold.fy }, anchor: it.d.placement.anchor, pitch: w.sim.head.pitch, top: w.bridge.project({ x: a.x, y: 2.08, z: a.z }).y, low: w.bridge.project({ x: a.x, y: 1.28, z: a.z }).y }); })()`)}`);
+    const fail = !open || inS > 3 || pct < 90 || seen.length < want.length || (asks && !note) || reading === false;
     if (fail) failures++;
-    const line = `${fail ? 'FAIL' : 'ok  '} ${name.padEnd(22)} lap ${lap} · door ${(t0 - at.t + tally.all).toFixed(1)} s · expanded in ${Number.isFinite(inS) ? inS.toFixed(1) : '-'} s · on the glass ${tally.on.toFixed(1)} of ${tally.all.toFixed(1)} s (${pct.toFixed(0)}%)${hid ? ` · hidden by ${hid}` : ''} · rows lifted by the look ${seen.length} of ${want.length}${labels.length ? ` (${[...new Set(labels)].join(' / ')})` : ''} · chose ${choice ?? (asks ? 'the action' : 'nothing')}: ${note ?? (asks ? 'NO CONFIRMATION' : 'no action, as meant')}`;
+    const line = `${fail ? 'FAIL' : 'ok  '} ${name.padEnd(22)} lap ${lap} · door ${(t0 - at.t + tally.all).toFixed(1)} s · expanded in ${Number.isFinite(inS) ? inS.toFixed(1) : '-'} s · on the glass ${tally.on.toFixed(1)} of ${tally.all.toFixed(1)} s (${pct.toFixed(0)}%)${hid ? ` · hidden by ${hid}` : ''} · ${reading === false ? 'NOT AT READING HEIGHT' : 'at reading height'} · rows lifted by the look ${seen.length} of ${want.length}${labels.length ? ` (${[...new Set(labels)].join(' / ')})` : ''} · chose ${choice ?? (asks ? 'the action' : 'nothing')}: ${note ?? (asks ? 'NO CONFIRMATION' : 'no action, as meant')}`;
     lines.push(line);
     console.log(fail || keepAll ? `${line} · trace ${await writeTrace(id, lap, line)}` : line);
     if (verbose) console.log(`   ${JSON.stringify(await page.evaluate(`window.__app.walk.overlay.report().panes.filter((p) => p.visible).map((p) => p.id + ':' + p.level)`))}`);

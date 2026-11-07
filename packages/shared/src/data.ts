@@ -90,7 +90,9 @@ export interface ReplySpec {
 }
 
 export type Beat =
-  | (BeatBase & { kind: 'gaze'; id: string | null; dy?: number; dn?: number; pitch?: number })
+  | (BeatBase & { kind: 'gaze'; id: string | null; dy?: number; dn?: number; pitch?: number; read?: { level: 'card' | 'expanded'; s: number } })
+  | (BeatBase & { kind: 'glance'; id?: string; dn?: number; dir?: 'ahead' | 'across' | 'near' | 'up' | 'back' | 'still'; holdS: number; pitch?: number })
+  | (BeatBase & { kind: 'stop'; s: number })
   | (BeatBase & { kind: 'pinch'; id: string })
   | (BeatBase & {
       kind: 'inbox';
@@ -107,7 +109,7 @@ export type Beat =
   | (BeatBase & { kind: 'sidewalkNarrows'; fromN: number; toN: number })
   | (BeatBase & { kind: 'bus'; id: string; arrivesIn: number; dwellS?: number })
   | (BeatBase & { kind: 'headScan'; sequence: ('left' | 'right' | 'center')[] })
-  | (BeatBase & { kind: 'person'; id: string; path: string; speed: number })
+  | (BeatBase & { kind: 'person'; id: string; path?: string; speed?: number; stand?: { x: number; n: number; faceX: number; faceN: number; look?: number } })
   | (BeatBase & { kind: 'vehicle'; id: string; lane: 'near' | 'far'; speed: number; fromN: number; toN: number })
   | (BeatBase & { kind: 'people'; id: string; count: number; onPath: boolean; until: number })
   | (BeatBase & { kind: 'lookUp'; seconds: number })
@@ -153,12 +155,22 @@ export interface Demo {
   inspectorAt?: number;
   // Passers-by left out of this demo's street, so a look it holds is not one anybody happens to walk through.
   absent?: string[];
+  // The demo's own pace track, in the shape of the walk's; the walk's when absent.
+  pace?: PaceZone[];
+  // The wearer's line down the pavement, x on each side; the demo defaults when absent.
+  lane?: { east: number; west: number };
+  // The walking sway on the render camera, 1 by default, 0 for none.
+  sway?: number;
+  // The head's wander; the demo's id hashed when absent.
+  seed?: number;
 }
 
 const KINDS: readonly EntityKind[] = ['food', 'cafe', 'theater', 'venue', 'shop', 'service', 'transit', 'park', 'sign'];
 const BANDS: readonly Band[] = ['stopped', 'stroll', 'walk', 'brisk'];
 const BEAT_KINDS: readonly BeatKind[] = [
   'gaze',
+  'glance',
+  'stop',
   'pinch',
   'inbox',
   'choice',

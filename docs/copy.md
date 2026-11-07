@@ -176,9 +176,9 @@ Each place, in `data/places.json` order of interest: its sub line, its rows (key
 The menu on the asterisk key, verbatim:
 
 - DEMOS
-- Look · 50 s · Labels, a held look, the descent, a head check, the pocket
+- Look · 60 s · A stroll past the theater, a save on the move, a head check at the light
 - Lunch · 60 s · Maya's text, the route, the door, an order
-- Quiet · 55 s · Brisk, a bus, the crossing, the pocket at the light, the inspector
+- Quiet · 50 s · Brisk, a bus, the crossing, the pocket at the light, the inspector
 - 1 2 3 to play · Esc to close
 
 ## Arrival and end

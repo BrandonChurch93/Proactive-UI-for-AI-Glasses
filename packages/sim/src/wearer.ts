@@ -37,6 +37,7 @@ export class Wearer {
   route: Route;
   private released = new Set<number>();
   private lateralTarget = 0;
+  private haltUntil = -Infinity;
 
   constructor(
     private readonly env: WearerEnv,
@@ -72,6 +73,11 @@ export class Wearer {
     return 'walk';
   }
 
+  // Comes to a stand at the usual deceleration and walks on when the time is up.
+  halt(until: number): void {
+    this.haltUntil = until;
+  }
+
   setLateralTarget(v: number): void {
     this.lateralTarget = v;
   }
@@ -103,11 +109,12 @@ export class Wearer {
         return;
       }
     } else if (stop && stop.s - this.s < 12) this.env.ask(stop.leg, t);
-    let target = this.holding || this.arrived ? 0 : this.env.speeds[this.band()];
+    const halted = t < this.haltUntil;
+    let target = this.holding || this.arrived || halted ? 0 : this.env.speeds[this.band()];
     const want = Math.atan2(-this.heading.x, -this.heading.z);
     if (Math.abs(angleWrap(want - this.bodyYaw)) > 1) target = 0;
     const k = 1 - Math.exp(-dt / EASE_TAU);
-    let v = this.speed + (target - this.speed) * k;
+    let v = halted ? Math.max(0, this.speed - STOP_DECEL * dt) : this.speed + (target - this.speed) * k;
     if (stop) v = Math.min(v, Math.sqrt(2 * STOP_DECEL * Math.max(0, stop.s - this.s)));
     v = Math.min(v, Math.sqrt(2 * STOP_DECEL * Math.max(0, r.end - this.s)));
     this.speed = Math.max(0, v);
@@ -125,7 +132,7 @@ export class Wearer {
 
   private place(snap = false, dt = 0): void {
     const p = pointAt(this.route, this.s);
-    if (this.route.length > 0.5) this.heading = this.s >= this.route.length - 0.6 ? pointAt(this.route, this.route.length).dir : headingAt(this.route, this.s);
+    if (this.route.length > 0.5) this.heading = this.s >= this.route.length - 0.6 ? (this.route.face ?? pointAt(this.route, this.route.length).dir) : headingAt(this.route, this.s);
     const right = v3(-this.heading.z, 0, this.heading.x);
     this.pos = v3(p.pos.x + right.x * this.lateral, EYE_HEIGHT, p.pos.z + right.z * this.lateral);
     const target = Math.atan2(-this.heading.x, -this.heading.z);

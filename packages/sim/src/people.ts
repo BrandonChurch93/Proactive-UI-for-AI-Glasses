@@ -61,6 +61,8 @@ export interface PeopleOptions {
   avoidCrosswalks: Leg[];
   scripted: ScriptedPerson[];
   absent?: readonly string[];
+  // A demo's clearance: nobody cuts across close in front of the wearer, not even on their way into a shop.
+  clearance?: number;
 }
 
 export interface ScriptedPerson {
@@ -70,6 +72,7 @@ export interface ScriptedPerson {
   spawnAt: number;
   anim?: PersonAnim;
   facePoint?: Vec3;
+  look?: number;
 }
 
 const EAST_DOORS = [-30, -14, 2, 14, 21, 27, 32, 38, 44, 49, 54, 72, 81];
@@ -117,6 +120,7 @@ export class People {
         const p = this.person(s.id, s.path, s.speed, s.spawnAt, true);
         if (s.anim) p.anim = s.anim;
         if (s.facePoint) p.facePoint = s.facePoint;
+        if (s.look !== undefined) p.look = s.look;
         return p;
       },
     });
@@ -331,6 +335,7 @@ export class People {
       const before = p.pos;
       p.pos = v3(p.pos.x + (vx / vl) * step, 0, p.pos.z + (vz / vl) * step);
       if (!p.scripted && !this.goingIn(p)) this.keepClear(p, wearer, wearerMoving);
+      else if (!p.scripted && this.opts.clearance !== undefined) this.keepClear(p, wearer, wearerMoving);
       else if (!p.scripted) p.pos = walkable(p.pos);
       if (!p.scripted && step > 1e-4) {
         const gain = Math.hypot(tx - before.x, tz - before.z) - Math.hypot(tx - p.pos.x, tz - p.pos.z);
@@ -373,6 +378,8 @@ export class People {
   // Only someone passing along the pavement goes behind the wearer; someone heading into a shop goes straight in.
   private passBehind(p: Person): boolean {
     const w = this.doorAt;
+    // A demo's stance is too near the curb to pass behind; the ring keeps people out of the frame's foreground instead.
+    if (this.opts.clearance !== undefined) return false;
     if (this.doorSide === 0 || w === null || Math.sign(p.pos.x) !== this.doorSide || Math.abs(p.pos.x) <= 7 || Math.abs(p.pos.z - w.z) >= PASS_WINDOW_M) return false;
     const wp = p.path[Math.min(p.idx, p.path.length - 1)]!;
     return Math.abs(wp.x) < 12.6;
@@ -413,7 +420,7 @@ export class People {
   }
 
   private keepClear(p: Person, wearer: Vec3, _moving: boolean): void {
-    const min = this.passBehind(p) ? Math.max(0.7, Math.abs(wearer.x - this.behindLane(wearer.x)) - 0.2) : 3.2;
+    const min = this.passBehind(p) ? Math.max(0.7, Math.abs(wearer.x - this.behindLane(wearer.x)) - 0.2) : (this.opts.clearance ?? 3.2);
     const dist = (q: Vec3): number => Math.hypot(q.x - wearer.x, q.z - wearer.z);
     if (dist(p.pos) >= min) {
       p.pos = walkable(p.pos);

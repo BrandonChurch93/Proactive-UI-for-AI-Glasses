@@ -49,9 +49,9 @@ type P2 = { x: number; y: number };
 const lerp2 = (a: P2, b: P2, k: number): P2 => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
 
 // The opening a place's door light stands in: where people go in and out, which a pane at the door never covers.
-export const DOORWAY = { halfM: 1.0, topM: 2.2, clearPx: 40, reach: 0.95 } as const;
+export const DOORWAY = { halfM: 1.0, topM: 2.2, clearPx: 40, reach: 0.95, readM: 1.85 } as const;
 
-export function doorwayRect(anchor: string, proj: Projector, vp: Viewport): Rect | null {
+export function doorwayRect(anchor: string, proj: Projector, vp: Viewport): (Rect & { readY?: number }) | null {
   if (!anchor.startsWith('door:')) return null;
   const p = PLACE_BY_ID.get(anchor.slice(5));
   if (!p) return null;
@@ -61,7 +61,9 @@ export function doorwayRect(anchor: string, proj: Projector, vp: Viewport): Rect
   const box: Box3 = alongX
     ? { min: { x: d.x - h, y: 0, z: d.z - 0.05 }, max: { x: d.x + h, y: DOORWAY.topM, z: d.z + 0.05 } }
     : { min: { x: d.x - 0.05, y: 0, z: d.z - h }, max: { x: d.x + 0.05, y: DOORWAY.topM, z: d.z + h } };
-  return boxKeepOut(box, proj, vp)?.rect ?? null;
+  const rect = boxKeepOut(box, proj, vp)?.rect ?? null;
+  const read = proj({ x: d.x, y: DOORWAY.readM, z: d.z });
+  return rect && read.inFront ? { ...rect, readY: read.y } : rect;
 }
 
 export function boxKeepOut(b: Box3, proj: Projector, vp: Viewport): { rect: Rect; depth: number } | null {

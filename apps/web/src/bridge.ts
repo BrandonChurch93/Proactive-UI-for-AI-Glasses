@@ -143,7 +143,7 @@ export class ThreeBridge implements SceneBridge {
     return this.sim.anchorOf(id);
   }
 
-  doorway(anchor: string): Rect | null {
+  doorway(anchor: string): (Rect & { readY?: number }) | null {
     return doorwayRect(anchor, (v) => this.project(v), this.viewport());
   }
 

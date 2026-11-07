@@ -9,7 +9,7 @@ import { clamp, rectsOverlap, type Rect } from './vec';
 export type PlaceMode = 'side' | 'above' | 'below' | 'pip' | 'offscreen' | 'edge';
 
 export type Align = 'left' | 'right' | 'center';
-export type Vertical = 'above' | 'below' | 'middle' | 'lift';
+export type Vertical = 'above' | 'below' | 'middle' | 'lift' | 'read';
 
 export interface PlaceInput {
   level: Level;
@@ -26,7 +26,7 @@ export interface PlaceInput {
   scaleFrom?: number;
   prefer?: { side: Align; vertical: Vertical; push?: boolean };
   ui?: number;
-  doorway?: Rect;
+  doorway?: Rect & { readY?: number };
 }
 
 export interface Placed {
@@ -80,7 +80,7 @@ export function paneScale(distance: number, ui: number): number {
 }
 
 export function anchorFactors(align: Align, vertical: Vertical): { fx: number; fy: number } {
-  return { fx: align === 'left' ? 1 : align === 'right' ? 0 : 0.5, fy: vertical === 'middle' ? BESIDE_RISE : vertical === 'below' ? 0 : 1 };
+  return { fx: align === 'left' ? 1 : align === 'right' ? 0 : 0.5, fy: vertical === 'read' ? 0.5 : vertical === 'middle' ? BESIDE_RISE : vertical === 'below' ? 0 : 1 };
 }
 
 function roadTop(road: readonly Rect[] | undefined, x0: number, x1: number): number {
@@ -93,12 +93,14 @@ function candidate(inp: PlaceInput, side: Align, vertical: Vertical, scale: numb
   const { anchor: a } = inp;
   const w = inp.size.w * scale;
   const h = inp.size.h * scale;
-  if (vertical === 'middle') {
+  if (vertical === 'middle' || vertical === 'read') {
     let x = side === 'left' ? a.x - PIP_GAP.beside * scale - w : a.x + PIP_GAP.beside * scale;
     // At a door the pane stands beside the opening, over the pier or the window, its near edge clear of the doorway.
     // ...as far as staying within its own width of the light allows, so the leader stays short.
     const d = inp.doorway;
     if (d) x = side === 'left' ? Math.max(Math.min(x, d.x - DOORWAY.clearPx - w), a.x - DOORWAY.reach * w - w) : Math.min(Math.max(x, d.x + d.w + DOORWAY.clearPx), a.x + DOORWAY.reach * w);
+    // At reading height a pane stands level with the wearer's eyes, however tall it grows, so its rows are read with a small move of a level head.
+    if (vertical === 'read' && d?.readY !== undefined) return { x, y: clamp(d.readY - h / 2, MARGIN, Math.max(MARGIN, inp.viewport.h - MARGIN - h)), w, h };
     return { x, y: a.y - h * BESIDE_RISE, w, h };
   }
   const x = a.x - w / 2;
@@ -155,14 +157,15 @@ export function configRect(
   const dx = Math.abs(r.x - raw.x);
   const dy = Math.abs(r.y - raw.y);
   // Beside its light, a pane slides down its side to clear the glass's own chrome above it (a banner, the clock), while its light stays beside it.
-  if (vertical === 'middle') {
+  const beside = vertical === 'middle' || vertical === 'read';
+  if (beside) {
     const over = (inp.chrome ?? []).filter((k) => rectsOverlap(r, k) && k.y < r.y + r.h / 2);
     const y = over.length ? Math.max(...over.map((k) => k.y + k.h + SLIDE_GAP)) : r.y;
     if (y > r.y && y + r.h <= vp.h - MARGIN + 0.5 && y <= inp.anchor.y - SLIDE_KEEP) r = { ...r, y };
   }
   const pushed = push && !inp.focusOk && (pushOff !== undefined || rectsOverlap(r, zone));
   if (pushed) r = pushOff ? { ...r, x: inp.anchor.x + pushOff.x, y: inp.anchor.y + pushOff.y } : pushOutOfZone(r, zone, inp.anchor.x, inp.anchor.y, vp);
-  const fits = pushed || (vertical === 'middle' ? dx < 0.5 && dy <= MOVE.clampMax : dy < 0.5 && dx <= MOVE.clampMax);
+  const fits = pushed || (beside ? dx < 0.5 && dy <= MOVE.clampMax : dy < 0.5 && dx <= MOVE.clampMax);
   // A pane never stands over the middle of the opening, where people pass.
   const door = inp.doorway && { x: inp.doorway.x + inp.doorway.w * 0.25, y: inp.doorway.y, w: inp.doorway.w * 0.5, h: inp.doorway.h };
   const clear = !(inp.road ?? []).some((k) => rectsOverlap(r, k)) && !(inp.chrome ?? []).some((k) => rectsOverlap(r, k)) && !(door && rectsOverlap(r, door));
@@ -190,15 +193,15 @@ export function placeWorld(inp: PlaceInput): Placed {
   const start = inp.scaleFrom ?? paneScale(inp.distance, ui);
   const scales = inp.scaleFrom !== undefined ? [start] : [start, 0.84 * ui, 0.78 * ui, 0.74 * ui].map((sc) => Math.max(sc, TEXT_FLOOR)).filter((sc, i, all) => sc <= start + 1e-9 && all.indexOf(sc) === i);
   const all: [Align, Vertical][] = [
-    [away, 'middle'],
-    [away === 'left' ? 'right' : 'left', 'middle'],
+    [away, inp.doorway?.readY !== undefined ? 'read' : 'middle'],
+    [away === 'left' ? 'right' : 'left', inp.doorway?.readY !== undefined ? 'read' : 'middle'],
     ['center', 'above'],
     ['center', 'below'],
   ];
   const pref = inp.prefer;
   const orders = pref && !pref.push ? [[pref.side, pref.vertical] as [Align, Vertical], ...all.filter(([a, v]) => a !== pref.side || v !== pref.vertical)] : all;
   const done = (r: Rect, scale: number, side: Align, vertical: Vertical, push: boolean, leader: { x: number; y: number }): Placed => {
-    const placed: Placed = { rect: r, scale, mode: vertical === 'below' ? 'below' : vertical === 'middle' ? 'side' : 'above', side: side === 'center' ? away : side, align: side, vertical, push, leader };
+    const placed: Placed = { rect: r, scale, mode: vertical === 'below' ? 'below' : vertical === 'middle' || vertical === 'read' ? 'side' : 'above', side: side === 'center' ? away : side, align: side, vertical, push, leader };
     if (collapsed) placed.collapsed = collapsed;
     return placed;
   };

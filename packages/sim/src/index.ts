@@ -8,3 +8,4 @@ export { Backdrop, SHADE } from './backdrop';
 export { HeadlessView, keepOuts } from './headless';
 export { Head, ScriptedReviewer, HEAD_LIMIT } from './reviewer';
 export { Rng, hashString } from './random';
+export { DemoHead, turnSeconds, type ReadLog } from './demohead';

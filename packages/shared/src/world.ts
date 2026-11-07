@@ -19,6 +19,9 @@ export const BLOCK = {
 export const zOf = (n: number): number => -n;
 export const nOf = (z: number): number => -z;
 
+// A demo's wearer walks the middle of the clear pavement and stands back from a door so a level head frames it.
+export const DEMO_LANE = { east: 9.4, west: -9.8, doorStand: 4.4 } as const;
+
 export const AVENUE_CROSSWALK = { n: 87.6, half: 1.8 } as const;
 export const CROSS_CROSSWALK = { x: 9.6, half: 1.8 } as const;
 export const AVENUE_CROSSWALK_N = AVENUE_CROSSWALK.n;

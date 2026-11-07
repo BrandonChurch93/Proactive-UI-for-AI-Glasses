@@ -1,6 +1,7 @@
 import { gsap } from 'gsap';
 import {
   LEVEL_RANK,
+  DOORWAY,
   MARGIN,
   NOMINAL_SIZE,
   PIP_GAP,
@@ -145,6 +146,7 @@ interface Item {
   holdEnded: boolean;
   ride: { x: number; y: number } | null;
   foldedUntil: number;
+  readTried: boolean;
   step: Step | null;
   // The level a growth the look left went back to: the glass stays there until the look returns or the brain comes down.
   cap: PaneLevel | null;
@@ -529,6 +531,7 @@ export class Overlay {
       holdEnded: false,
       ride: null,
       foldedUntil: -Infinity,
+      readTried: false,
       step: null,
       cap: null,
       fellAt: -Infinity,
@@ -902,6 +905,23 @@ export class Overlay {
       const sc = b?.scale ?? this.ui;
       const w0 = size.w * sc;
       const h0 = size.h * sc;
+      const door = this.bridge.doorway?.(it.d.placement.anchor);
+      if (door?.readY !== undefined) {
+        // At a door it comes back at reading height beside the opening, growing away from it.
+        const sc2 = b?.scale ?? this.ui;
+        const W0 = NOMINAL_SIZE.expanded.w * sc2;
+        const rx = Math.min(door.x + door.w + DOORWAY.clearPx, pr.x + DOORWAY.reach * W0);
+        const lx = Math.max(door.x - DOORWAY.clearPx, pr.x - DOORWAY.reach * W0);
+        const right = rx + W0 <= vp.w - MARGIN;
+        const fx = right ? 0 : 1;
+        it.hold = { fx, fy: 0.5, off: { x: (right ? rx : lx) - pr.x, y: door.readY - pr.y }, outSince: null };
+        it.ride = null;
+        it.drawnLight = null;
+        it.place?.jumpX.set(0);
+        it.place?.jumpY.set(0);
+        const r0 = { x: pr.x + it.hold.off.x - w0 * fx, y: door.readY - h0 / 2, w: w0, h: h0 };
+        return { mode: 'pane', rect: r0, leader: { x: pr.x + it.hold.off.x, y: door.readY }, scale: sc, side: r0.x + r0.w / 2 < vp.w / 2 ? 'left' : 'right', fx, fy: 0.5 };
+      }
       if (lightAway <= gap + w0) {
         // Still drawn as it folds, it is pinned where it is, against the light of the frame it was drawn in; gone, it comes back just above its light.
         const shown = b?.rect && b.opacity > 0.05 && b.level !== 'none';
@@ -923,6 +943,14 @@ export class Overlay {
     const H = size.h * scale;
     if (!it.hold) {
       if (!look) return null;
+      // Born while the head was turned, a pane at a door can have taken the fallback above it, and pinned there a view grows off the
+      // glass. The one time a landing moves a pane: it goes out and condenses at reading height, once.
+      const doorway = this.bridge.doorway?.(it.d.placement.anchor);
+      if (doorway?.readY !== undefined && placed.vertical !== 'read' && !it.readTried) {
+        it.readTried = true;
+        it.foldedUntil = t + T.quick;
+        return null;
+      }
       // Pinned exactly where it was drawn last frame, against the light of that frame: a move under way stops here, and what the pane
       // had stepped aside or yielded by becomes part of where it stands.
       const f = this.bridge.doorway?.(it.d.placement.anchor) ? factors(placed) : { fx: 0.5, fy: 0.5 };
@@ -1483,6 +1511,8 @@ export class Overlay {
             else it.place.reset(true);
             it.holdEnded = true;
           }
+          // A label handed from the sign to the door goes out where it stands and condenses at reading height: the way between them is too far to drift.
+          if (!it.hold && !it.step && it.placedPr && it.placedPr.anchor !== d.placement.anchor && d.placement.anchor.startsWith('door:') && it.cur?.rect && t >= it.foldedUntil) it.foldedUntil = t + T.quick;
           const held = this.hold(it, t, taken.length ? { ...ctx, chrome: [...chrome, ...taken] } : ctx, p, size);
           // While the wearer drags the view, and a moment after, a pane already on the glass rides with the world from exactly where it is drawn, so the one aimed at is where the turn meets it.
           if (!held && !it.ride && aimingNow && p.inFront && it.placed?.mode === 'pane' && it.cur?.rect && it.want !== 'none' && !it.dying) {

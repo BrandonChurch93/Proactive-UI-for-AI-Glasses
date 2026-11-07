@@ -237,7 +237,7 @@ describe('one surface', () => {
     const p = new Placement();
     const anchor = { x: 640, y: 520, depth: 14, inFront: true };
     const ctx: FrameCtx = { t: 0, band: 'stroll', vp: VP, keepOuts: [] };
-    const corner = (p: { rect: Rect; align?: 'left' | 'right' | 'center'; vertical?: 'above' | 'below' | 'middle' | 'lift' }): { x: number; y: number } => {
+    const corner = (p: { rect: Rect; align?: 'left' | 'right' | 'center'; vertical?: 'above' | 'below' | 'middle' | 'lift' | 'read' }): { x: number; y: number } => {
       const { fx, fy } = anchorFactors(p.align ?? 'center', p.vertical ?? 'above');
       return { x: p.rect.x + p.rect.w * fx, y: p.rect.y + p.rect.h * fy };
     };

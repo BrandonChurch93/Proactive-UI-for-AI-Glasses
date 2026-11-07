@@ -244,6 +244,7 @@ export class Walk {
     this.brain = new Brain();
     this.bridge.setSim(this.sim);
     this.world.setSim(this.sim);
+    this.world.sway = this.opts.demo ? (this.opts.demo.sway ?? 1) : 0;
     this.stepIndex = 0;
     this.tickIndex = 0;
     this.view = undefined;
@@ -673,6 +674,7 @@ export class Walk {
     const snap = sim.snapshot(fast ? undefined : (this.overlay?.report() ?? this.view));
     const frame = this.brain.tick(snap);
     sim.plan(frame.goal);
+    sim.saw(frame.items);
     snap.wearerModel = frame.model;
     this.frames[k] = frame;
     if (!fast || !this.snapshots[k]) this.snapshots[k] = snap;

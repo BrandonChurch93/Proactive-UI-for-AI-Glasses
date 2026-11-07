@@ -79,7 +79,7 @@ export interface PlaceRequest {
   zoneOk?: boolean;
   left?: boolean;
   sizeOf?: (level: Level) => { w: number; h: number };
-  doorway?: Rect | null;
+  doorway?: (Rect & { readY?: number }) | null;
 }
 
 export type PaneMode = 'pane' | 'pip' | 'edge';

@@ -4,91 +4,123 @@
     {
       "id": "look",
       "name": "Look",
-      "line": "Labels, a held look, the descent, a head check, the pocket",
-      "lengthS": 50,
+      "line": "A stroll past the theater, a save on the move, a head check at the light",
+      "lengthS": 60,
       "scenario": "walking",
-      "from": 26.5,
-      "to": 78.4,
+      "from": 25,
+      "to": 86.5,
       "signal": {
         "state": "dont",
-        "secondsLeft": 5
+        "secondsLeft": 8
       },
       "holdS": 1,
-      "beats": [],
+      "beats": [
+        {
+          "t": 51,
+          "kind": "bus",
+          "id": "m4-stop",
+          "arrivesIn": 2,
+          "dwellS": 40
+        }
+      ],
       "reviewer": [
+        {
+          "t": 0,
+          "kind": "glance",
+          "dir": "ahead",
+          "holdS": 60
+        },
         {
           "t": 1,
           "kind": "intent",
           "id": "walking"
         },
         {
-          "t": 25.9,
-          "kind": "gaze",
-          "id": "atlas-books"
+          "t": 26.5,
+          "kind": "glance",
+          "dir": "across",
+          "holdS": 1.5
         },
         {
-          "t": 27.4,
+          "t": 29.1,
           "kind": "gaze",
-          "id": "grace-theater"
+          "id": "grace-theater",
+          "read": {
+            "level": "expanded",
+            "s": 4
+          }
         },
         {
-          "t": 33.2,
-          "kind": "gaze",
-          "id": null
+          "t": 29.7,
+          "kind": "stop",
+          "s": 7.7
         },
         {
-          "t": 35.2,
+          "t": 41,
           "kind": "gaze",
-          "id": "trattoria-da-lia"
+          "id": "trattoria-da-lia",
+          "read": {
+            "level": "card",
+            "s": 1.9
+          }
         },
         {
-          "t": 37.6,
+          "t": 44.2,
           "kind": "pinch",
           "id": "trattoria-da-lia"
         },
         {
-          "t": 38.2,
-          "kind": "gaze",
-          "id": null
+          "t": 50.5,
+          "kind": "glance",
+          "id": "vehicle:m4-bus",
+          "holdS": 1.4
         },
         {
-          "t": 46,
-          "kind": "gaze",
-          "id": "atlas-books"
+          "t": 59,
+          "kind": "glance",
+          "id": "atlas-books",
+          "holdS": 1.4
         },
         {
-          "t": 48.6,
-          "kind": "gaze",
-          "id": null
+          "t": 76.5,
+          "kind": "glance",
+          "dir": "ahead",
+          "holdS": 2
         },
         {
-          "t": 66,
-          "kind": "gaze",
-          "id": "47th-st-station"
-        },
-        {
-          "t": 69.5,
-          "kind": "gaze",
-          "id": null
-        },
-        {
-          "t": 73.2,
-          "kind": "gaze",
+          "t": 79.1,
+          "kind": "glance",
+          "holdS": 1.0,
           "id": "pocket-park"
         },
         {
-          "t": 75.4,
-          "kind": "gaze",
-          "id": null
-        },
-        {
-          "t": 75.6,
+          "t": 81.6,
           "kind": "headScan",
           "sequence": [
             "left",
             "right",
             "center"
           ]
+        },
+        {
+          "t": 84,
+          "kind": "glance",
+          "dir": "still",
+          "holdS": 6
+        }
+      ],
+      "pace": [
+        {
+          "side": "E",
+          "fromN": 6,
+          "toN": 21.5,
+          "band": "stroll"
+        },
+        {
+          "side": "E",
+          "fromN": 54,
+          "toN": 84,
+          "band": "brisk"
         }
       ],
       "absent": [
@@ -102,8 +134,8 @@
       "line": "Maya's text, the route, the door, an order",
       "lengthS": 60,
       "scenario": "hungry",
-      "from": 8,
-      "to": 66.5,
+      "from": 7,
+      "to": 67.3,
       "signal": {
         "state": "dont",
         "secondsLeft": 5
@@ -111,7 +143,7 @@
       "holdS": 1,
       "beats": [
         {
-          "t": 14,
+          "t": 11.5,
           "kind": "inbox",
           "type": "text",
           "id": "maya-lunch",
@@ -147,110 +179,170 @@
               }
             }
           ]
+        },
+        {
+          "t": 2,
+          "kind": "person",
+          "id": "maya",
+          "stand": {
+            "x": 11.0,
+            "n": 50.6,
+            "faceX": 8.3,
+            "faceN": 49,
+            "look": 966831
+          }
         }
       ],
       "reviewer": [
+        {
+          "t": 0,
+          "kind": "glance",
+          "dir": "ahead",
+          "holdS": 60
+        },
         {
           "t": 1,
           "kind": "intent",
           "id": "hungry"
         },
         {
-          "t": 8.6,
-          "kind": "gaze",
-          "id": "kathys-cupcakes"
+          "t": 8.2,
+          "kind": "glance",
+          "dir": "across",
+          "holdS": 1.8
         },
         {
-          "t": 10.2,
-          "kind": "gaze",
-          "id": null
+          "t": 12.0,
+          "kind": "glance",
+          "dir": "up",
+          "holdS": 2.5
         },
         {
-          "t": 17.5,
+          "t": 15.5,
           "kind": "reply",
           "id": "maya-lunch",
           "reply": "on-my-way"
         },
         {
-          "t": 20,
+          "t": 17.6,
           "kind": "go",
           "id": "maya-lunch"
         },
         {
-          "t": 41,
-          "kind": "gaze",
-          "id": "atlas-books"
+          "t": 18.2,
+          "kind": "glance",
+          "dir": "ahead",
+          "pitch": -0.3,
+          "holdS": 2
         },
         {
-          "t": 44,
-          "kind": "gaze",
-          "id": null
+          "t": 21.4,
+          "kind": "glance",
+          "id": "door:big-bean",
+          "holdS": 2
         },
         {
-          "t": 53.3,
-          "kind": "gaze",
-          "id": "big-bean"
+          "t": 38.5,
+          "kind": "glance",
+          "id": "big-bean",
+          "holdS": 1.9
         },
         {
-          "t": 56.6,
+          "t": 45.6,
+          "kind": "glance",
+          "dir": "ahead",
+          "holdS": 1.8
+        },
+        {
+          "t": 47.9,
+          "kind": "glance",
+          "id": "door:big-bean",
+          "holdS": 3.8,
+          "pitch": 0.04,
+          "dn": 0.55
+        },
+        {
+          "t": 52.0,
           "kind": "gaze",
           "id": "big-bean",
-          "dn": -1.05,
-          "pitch": 0.354
+          "pitch": 0.04,
+          "read": {
+            "level": "expanded",
+            "s": 1.2
+          },
+          "dn": 0.55
         },
         {
-          "t": 58.2,
+          "t": 55.5,
           "kind": "gaze",
           "id": "big-bean",
-          "dn": -1.05,
-          "pitch": 0.29
+          "dn": -1.9,
+          "pitch": 0.107
         },
         {
-          "t": 59.4,
+          "t": 57.9,
           "kind": "gaze",
           "id": "big-bean",
-          "dn": -1.05,
-          "pitch": 0.224
+          "dn": -1.9,
+          "pitch": 0.042
         },
         {
-          "t": 60.6,
+          "t": 59.1,
           "kind": "gaze",
           "id": "big-bean",
-          "dn": -1.05,
-          "pitch": 0.354
+          "dn": -1.9,
+          "pitch": -0.024
         },
         {
-          "t": 62.0,
+          "t": 60.3,
+          "kind": "gaze",
+          "id": "big-bean",
+          "dn": -1.9,
+          "pitch": 0.107
+        },
+        {
+          "t": 61.7,
           "kind": "choose",
           "id": "big-bean",
           "row": "cortado"
+        },
+        {
+          "t": 64.8,
+          "kind": "gaze",
+          "id": "big-bean",
+          "pitch": 0.07
         }
+      ],
+      "absent": [
+        "idle5",
+        "p48",
+        "p51"
       ]
     },
     {
       "id": "quiet",
       "name": "Quiet",
       "line": "Brisk, a bus, the crossing, the pocket at the light, the inspector",
-      "lengthS": 55,
+      "lengthS": 50,
       "scenario": "hungry",
       "from": 49,
-      "to": 104,
+      "to": 100,
       "signal": {
-        "state": "dont",
-        "secondsLeft": 2
+        "state": "walk",
+        "secondsLeft": 18
       },
       "holdS": 1,
-      "inspectorAt": 96.2,
+      "inspectorAt": 94.4,
       "beats": [
         {
-          "t": 53,
+          "t": 52.4,
           "kind": "bus",
           "id": "m4-stop",
           "arrivesIn": 2,
-          "dwellS": 30
+          "dwellS": 40
         },
         {
-          "t": 62,
+          "t": 63,
           "kind": "live",
           "id": "mega-burger",
           "set": {
@@ -259,6 +351,12 @@
         }
       ],
       "reviewer": [
+        {
+          "t": 0,
+          "kind": "glance",
+          "dir": "ahead",
+          "holdS": 30
+        },
         {
           "t": 1,
           "kind": "intent",
@@ -278,8 +376,46 @@
           "t": 39.2,
           "kind": "gaze",
           "id": null
+        },
+        {
+          "t": 45.4,
+          "kind": "glance",
+          "dir": "across",
+          "holdS": 1.0
+        },
+        {
+          "t": 47.2,
+          "kind": "glance",
+          "dir": "ahead",
+          "holdS": 4
+        },
+        {
+          "t": 51.2,
+          "kind": "glance",
+          "id": "vehicle:m4-bus",
+          "holdS": 0.7
+        },
+        {
+          "t": 72.5,
+          "kind": "glance",
+          "dir": "across",
+          "holdS": 2.4
+        },
+        {
+          "t": 76.2,
+          "kind": "glance",
+          "dir": "ahead",
+          "pitch": -0.2,
+          "holdS": 3
+        },
+        {
+          "t": 86,
+          "kind": "glance",
+          "dir": "across",
+          "holdS": 1.6
         }
-      ]
+      ],
+      "seed": 7
     }
   ]
 }

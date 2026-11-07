@@ -46,44 +46,48 @@ Recording: the walk starts at 0:01 and again at the corner a lap later. No desti
 8. 1:39.7 · The far curb: "One message came in. Read it?", reason "Held that while you crossed". The view settles on the west side and its places label together. The loop continues south and across the south crossing.
 9. 2:53 · Back at the start corner: the light held, nothing asks; the walk starts again at 2:56.5 and the second lap begins. The recording ends at 3:02. This is the walk a reviewer remembers: the brain doing almost nothing, correctly.
 
-## Demos · three short films played by the app
+## Demos · three films a person could have shot
 
-`data/scenarios/demos.json` holds three demos for the portfolio and LinkedIn, desktop 16:9, recorded from the live app with a screen recorder. Each has an id, a name, the menu's line, `lengthS` (the planned length the menu shows), the base scenario, `from` and `to` (where the film starts and ends on the walk's clock), its own `signal` and `holdS`, its own world `beats` and `reviewer` beats in the recordings' format, and optionally `inspectorAt` and `absent` (passers-by left out of its street, so a look it holds is not one somebody happens to walk through). Beats before `from` have happened: the sim steps to `from` before the first frame is drawn, the way `?still=` steps the walk. A gaze beat may also carry `dn` (metres along the street from the sign) and `pitch` (the head held there), which puts the viewfinder on a row of a pane that stands beside its sign and is still a look at the place.
+`data/scenarios/demos.json` holds three demos for the portfolio and LinkedIn, desktop 16:9, recorded from the live app with a screen recorder. Each has an id, a name, the menu's line, `lengthS` (the planned length the menu shows), the base scenario, `from` and `to` (where the film starts and ends on the walk's clock), its own `signal`, `holdS` and `pace`, its own world `beats` and `reviewer` beats, and optionally `inspectorAt`, `lane`, `sway`, `seed` and `absent` (passers-by left out of its street, the last resort: Look leaves out two who walked through the held theater view, Lunch two who walked between the wearer and the door and the woman at the Big Bean's table, who stands at the door as Maya instead). Beats before `from` have happened: the sim steps to `from` before the first frame is drawn, the way `?still=` steps the walk.
 
-The asterisk opens the menu; `?demo=look`, `?demo=lunch` or `?demo=quiet` starts a demo with no menu and no title screen, and `&loop=1` restarts it at its end. A demo runs the real brain, overlay and world at the real tick. While it plays the walk is scripted, the pointer reaches nothing, the cursor and the `I · INSPECTOR` hint are hidden, and only the asterisk and Esc do anything. As in a drag, the panes on the glass ride with the world through the scripted head's turns and half a second after. At `to` the last frame holds 2 s and the view fades to the title screen over `t-scene`; Esc ends it the same way. The owner adds titles in the editor. Times below are the film's own clock, the walk's in brackets.
+The asterisk opens the menu; `?demo=look`, `?demo=lunch` or `?demo=quiet` starts a demo with no menu and no title screen, and `&loop=1` restarts it at its end. A demo runs the real brain, overlay and world at the real tick and sets only the world and the wearer. While it plays the walk is scripted, the pointer reaches nothing, the cursor and the `I · INSPECTOR` hint are hidden, and only the asterisk and Esc do anything. As in a drag, the panes on the glass ride with the world through the head's turns and half a second after. At `to` the last frame holds 2 s and the view fades to the title screen over `t-scene`; Esc ends it the same way. The owner adds titles in the editor.
 
-**Look** (`look`, Explore, 26.5 to 78.4, 51.9 s, shown as 50 s). The Stroll stretch at n 21.6, the Grace Theater across the street, two passers-by left out.
+The grammar for all three: the film opens on a settled wide with no turn in the first second; the first read comes no sooner than 4 s in; every look with reading intent reaches its level and is read; the turn away from a read is slow, so the descent plays out in frame; the last seconds hold on the film's payoff. The wearer walks the demo lane (`docs/world-spec.md`), waits a step behind the line and stands 4.4 m from a door with a level head. Times below are the film's own clock, the walk's in brackets.
 
-1. 0:00 (0:26.5) · The head has just settled up the street on Atlas Books: the labels come up along the street (rule 10).
-2. 0:00.9 · The head turns to the theater, almost square on: the label 0:01.7, the card 0:02.2, the expanded view with the showtimes 0:04.2, read for 2.5 s.
-3. 0:06.7 · The head turns away: the view comes down to its card and its label where it stands, a level at a time (0:07.1, 0:07.2).
-4. 0:08.7 · A look at Trattoria da Lia, its card at 0:10.0, now at Walk; the pinch at 0:11.1 saves it, "Saved" at its light (rule 6), and nothing opens.
-5. 0:19.5 · A look at Atlas Books at Walk: its card, let go at 0:22.1 before the view would open.
-6. 0:33.2 · Brisk since n 61: the labels have gone. A look at the 47th St Station gets its label and nothing more (rule 11).
-7. 0:46.7 · Coming up to the red light, a look across at Pocket Park: its card, and the labels of that side.
-8. 0:49.1 · Stopped at the north corner, the head scan: left, right, back. The labels on the scanned side yield and come back (rule 5).
-9. 0:51.1 · The red light surfaces what was pinched: `11 s · what you saved` (rule 7), and the last frame holds on it.
+**Look** (`look`, Explore, 25 to 86.5, 61.5 s, shown as 60 s). "A stroll past the theater." The walk's Stroll stretch moves to n 6 to 21.5 and Brisk to n 54 to 84. The light has 8 s more than the walk's, so rule 7's 6 s are there when the wearer stands.
 
-**Lunch** (`lunch`, Lunch, 8 to 66.5, 58.5 s, shown as 60 s). Starts at Walk at n 9, just north of the start corner.
+1. 0:00 (0:25) · The wide: strolling on the east sidewalk, the head down the pavement, the marquee ahead and left.
+2. 0:01.5 · The head drifts across the avenue and the labels along the west side come up as the view settles, 0:03.1 (rule 10).
+3. 0:04.1 · The head comes round to the marquee in one eased turn, and from 0:04.7 the wearer slows to a stand. The card 0:05.6, the showtimes 0:07.7, read standing for 4 s with nothing else moving on the glass.
+4. 0:11.8 · The head goes slowly to the street ahead, the view coming down a level at a time where it stands, 0:12.1 and 0:12.2, and the wearer walks on from 0:12.4.
+5. 0:16 · At Walk, the turn to Trattoria da Lia: its card 0:18, read for 2 s. 0:19.2, the pinch: "Saved" at its light, nothing opens (rule 6). The head moves on at 0:20.
+6. 0:25.5 · The wander, with one glance back at the M4 bus as it comes up. 0:29 Brisk from n 54: the labels go. A rest lands on Atlas Books for its label and no more (rule 11).
+7. 0:54.7 · "No need to run". 0:54 a look across at Pocket Park brings the west side's labels up, and the wearer comes to a stand a step behind the line.
+8. 0:56.6 · The head check across the traffic, left, right, back: the labels on the scanned side yield and return (rule 5).
+9. 0:59.4 · The pocket surfaces, `7 s · what you saved` and the Trattoria (rule 7), and the film ends on it with the crossing in frame and the pole at the edge.
 
-1. 0:00.6 · A look at Kathy's Cupcakes settles the view: the labels, its card, let go at 0:02.2.
-2. 0:06 (0:14) · Maya's banner at Stroll: "Lunch? I'm by the Big Bean at 1." with its replies.
-3. 0:09.5 · On my way: "Big Bean · 35 m · route there?"
-4. 0:12 · Yes: the route draws on the pavement, the map tile comes up, "Routing to the Big Bean" for 2.5 s.
-5. 0:33 · One short look at Atlas Books, 35 m off: its compact card, let go at 0:36.
-6. 0:44 · The door: the arrival line at the label. 0:45.3, the look; the card 0:45.9; the expanded view beside the opening 0:47.9.
-7. 0:48.6 · The viewfinder walks the rows: the Cortado, the cold brew at 0:50.2, the oat latte at 0:51.4, back to the Cortado at 0:52.6.
-8. 0:54 · The pinch orders it: "Cortado ordered · ready at 12:46, skip the line." The film ends on the confirmation with the map in the corner.
+**Lunch** (`lunch`, Lunch, 7 to 67.3, 60.3 s). "Maya's text, the route, the door, an order." Maya stands at the Big Bean's door from the start.
 
-**Quiet** (`quiet`, Lunch, 49 to 104, 55 s). Lunch rather than Explore: a whisper needs a place that matters to the wearer's goal (rule 11), and Explore has none. Trattoria da Lia was looked at and pinched at 0:38.4, before the film. The light turns at 1:26.
+1. 0:00 (0:07) · The wide: at Walk on the east sidewalk, the head down the pavement.
+2. 0:01.2 · A glance across the avenue, and the labels come up, 0:02.8.
+3. 0:04.5 · Maya's banner at the top center, and at Stroll its replies. 0:05 the head lifts a little to it and reads it.
+4. 0:08.5 · On my way: "Big Bean · 35 m · route there?" 0:10.6, Yes: the route draws on the pavement, the map tile comes up, "Routing to the Big Bean" for 2.5 s.
+5. 0:11.2 · The head dips to the route for 2 s, then lifts to the column at the door, 0:14.4.
+6. 0:31.5 · The walk: the wander, then a rest on the Big Bean, its label growing to its card at 0:32.8, let go before the view.
+7. 0:40.9 · The head comes round to the door as the wearer leaves the lane for the stance, the arrival line at 0:43.6. 0:45 the look, the card 0:45.8, the expanded view at reading height beside the opening 0:47.9.
+8. 0:49.5 · The viewfinder walks the rows at about 1.2 s each: the Cortado, the cold brew, the oat latte, back to the Cortado.
+9. 0:54.7 · The pinch: "Cortado ordered · ready at 12:46, skip the line." read for 3 s.
+10. 0:57.8 · The head comes back to the door with Maya in the frame, the confirmation and the map still up. The film ends on a person.
 
-1. 0:00 (0:49) · Walk, labels along the street. The M4 bus comes up from behind and pulls in beside the wearer (a demo beat): the labels it passes dim and drop to their lights, and the stop's own pane waits as its light, the bus having taken its room (rule 8). They come back as it stops at 0:06.
-2. 0:10.7 · Brisk from n 61: the labels go.
-3. 0:13 · A seat opens at Mega Burger (a demo beat, the news the rule needs) and the only thing on the glass is the whisper line at the bottom edge: "Mega Burger · 6 min wait", 2.5 s (rule 11).
-4. 0:23.9 · "No need to run" and the map tile with the turn ahead.
-5. 0:28.6 · Stopped 2 s at the red light: `8 s · what you saved` and the Trattoria (rule 7).
-6. 0:37 · WALK. The glass steps back, the crossing line says why, the countdown stays on the pavement (the gate). 10 s.
-7. 0:47.2 · The far curb. The inspector slides open on the Decisions panel with the budget meter in view, the walk still playing behind it, and the labels of the west side come up at 0:48.6. It stays open to the end.
+**Quiet** (`quiet`, Lunch, 49 to 100, 51 s, shown as 50 s). Lunch rather than Explore: a whisper needs a place that matters to the wearer's goal (rule 11), and Explore has none. Nothing opens in this film; that is the point of it. Trattoria da Lia was looked at and pinched at 0:38.4, before the film. The light turns at 1:24.
+
+1. 0:00 (0:49) · At Walk past the Big Bean, labels up, the head resting ahead. The M4 comes up from behind (a demo beat): at 0:01.4 the labels it covers dim and drop to their lights, and the stop's own pane waits as its light (rule 8).
+2. 0:02.2 · The head glances back and left at the bus as it passes, and returns ahead as it pulls in beside the wearer at 0:05.4.
+3. 0:10.7 · Brisk from n 61: the labels go, the head forward and a touch down, the station stair passing at the right.
+4. 0:14 · A seat opens at Mega Burger (a demo beat) and the only thing on the glass is the whisper line: "Mega Burger · 6 min wait", 2.5 s (rule 11).
+5. 0:23.2 · "No need to run". The wearer stands a step behind the line, the head across at the far corner and down to the countdown. 0:27.9, `7 s · what you saved` and the Trattoria (rule 7).
+6. 0:35 · WALK. The glass steps back, the crossing line says why, the countdown stays on the pavement, the head ahead with one eased glance at the stopped traffic. 10 s.
+7. 0:45.4 · The far curb. The inspector slides open on Decisions with the budget meter in view, the walk still playing behind it, the west side's labels come up behind it at 0:47.4, and the film holds on that.
 
 ## Timing as built
 
@@ -95,7 +99,7 @@ The pace track is by place, not time: Stroll on the east sidewalk from n 11 to 2
 
 ## The scripted reviewer
 
-The recordings script what the reviewer does. They drive `pnpm record` for the evals, `?still=` frames for screenshots (`&live=1` steps the unscripted walk instead, for frames past a recording's end) and the attract loop behind the title screen. In the live demo the reviewer's own input replaces them; a beat that depends on the reviewer simply does not happen if they never do the thing. A scripted gaze holds until the next gaze event; `"id": null` releases it. The inspector's Overrides tab has "End the walk".
+The recordings script what the reviewer does, with the damped head (`Head.step`), which aims exactly and turns 60 degrees in 0.6 s. The demos have a human head instead (`packages/sim/src/demohead.ts`), chosen when `Sim` has `opts.demo`: every move is a minimum-jerk profile, yaw and pitch together, about 0.5 s plus 0.8 s per radian, never under 0.6 s over 15 degrees, peak at most 110 degrees a second, started from the head's own speed so one move can take over from another; a head scan is the one quick move, legs of 0.5 s, peak at most 220 degrees a second, in the world and not from the body. Between looks it wanders: rests down the pavement, across the avenue, on the near shopfronts and up at the buildings, each held 1.5 to 3.4 s, each move 1.5 to 2.5 s, a slow breathing drift of a degree or two underneath, all from a seeded random, at Walk a few degrees down the pavement, at Brisk a little more, at Stroll level. A rest that lands on a sign within 35 m is a look, and the glass answers it. A demo's beats add three things to the recordings' format: `gaze` may carry `read: { level, s }`, and the head stays until the brain has reached that level and it has been read for `s` seconds, later beats waiting behind it; `glance` (`{ t, id, holdS }` or `{ t, dir, holdS }`, dir one of ahead, across, near, up, back, still) is a look with no reading intent; `stop` (`{ t, s }`) brings the wearer to a stand at 0.9 m/s² and walks on after `s` seconds. A gaze or a glance may also carry `pitch` and a gaze `dy` and `dn`, which put the viewfinder on a row of a pane that stands beside its sign. The recordings drive `pnpm record` for the evals, `?still=` frames for screenshots (`&live=1` steps the unscripted walk instead, for frames past a recording's end) and the attract loop behind the title screen. In the live demo the reviewer's own input replaces them; a beat that depends on the reviewer simply does not happen if they never do the thing. A scripted gaze holds until the next gaze event; `"id": null` releases it. The inspector's Overrides tab has "End the walk".
 
 ## Notifications (fixed behaviors)
 

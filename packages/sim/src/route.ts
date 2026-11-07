@@ -21,6 +21,14 @@ export interface Route {
   end: number;
   pieces: RoutePiece[];
   target: string;
+  // Where the wearer turns to at the end, when that is not the way they came.
+  face?: Vec3;
+}
+
+export interface Lane {
+  east: number;
+  west: number;
+  doorStand: number;
 }
 
 export type Node = 'SE' | 'NE' | 'NW' | 'SW' | 'XS' | 'XN';
@@ -228,14 +236,49 @@ function originOf(st: Start): Map<Node, { cost: number; steps: Step[] }> {
   return origin;
 }
 
-function build(steps: Step[], target: string): Route {
+// A demo's line down the pavement: the sidewalks and the corners they meet move to the lane, and the crossings run between them.
+// The east line gives the bus shelter room as it passes it.
+const SHELTER_N: readonly [number, number] = [55.2, 60.8];
+const SHELTER_OUT_M = 0.9;
+
+function onLane(p: RoutePoint, e: Edge, lane: Lane): RoutePoint {
+  if (e.id === 'E') return P(p.n >= SHELTER_N[0] - 1e-6 && p.n <= SHELTER_N[1] + 1e-6 ? lane.east + SHELTER_OUT_M : lane.east, p.n);
+  if (e.id === 'W') return P(lane.west, p.n);
+  if (e.id === 'AN' || e.id === 'AS') return P(p.x > 0 ? lane.east : lane.west, p.n);
+  if (e.id === 'CN') return p.x === NE.x && p.n === NE.n ? P(lane.east, p.n) : p;
+  if (e.id.startsWith('spur:') && Math.abs(p.x - BLOCK.wearerX) < 1e-6) return P(lane.east, p.n);
+  if (e.id.startsWith('spur:') && Math.abs(p.x - WEST_X) < 1e-6) return P(lane.west, p.n);
+  return p;
+}
+
+// The stance: off the lane on a long diagonal a few metres short of the door, so the wearer arrives square to it and turns to face it.
+const STANCE_RUN_M = 7.5;
+
+function stance(pts: RoutePoint[], target: string, lane: Lane): { face?: Vec3 } {
+  const place = PLACE_BY_ID.get(target);
+  if (!place || place.side === 'X' || onWalkingLine(place)) return {};
+  const door = placeDoor(place);
+  const dn = nOf(door.z);
+  const x = place.side === 'W' ? door.x + lane.doorStand : door.x - lane.doorStand;
+  const sign = pts.length > 1 && pts[0]!.n > dn ? -1 : 1;
+  while (pts.length > 1 && (pts[pts.length - 1]!.n - (dn - sign * STANCE_RUN_M)) * sign > 0) pts.pop();
+  pts.push(P(pts[pts.length - 1]!.x, dn - sign * STANCE_RUN_M), P(x, dn - sign * 2.4), P(x, dn));
+  return { face: v3(place.side === 'W' ? -1 : 1, 0, 0) };
+}
+
+function build(steps: Step[], target: string, lane?: Lane): Route {
   const pts: RoutePoint[] = [];
   const pieces: RoutePiece[] = [];
   const stops: { s: number; leg: Leg; crossEnd: number }[] = [];
   let s = 0;
   for (const st of steps) {
-    const sp = slice(st.edge, st.d0, st.d1);
-    const len = Math.abs(st.d1 - st.d0);
+    const raw = slice(st.edge, st.d0, st.d1);
+    const sp = lane ? raw.map((p) => onLane(p, st.edge, lane)) : raw;
+    let len = Math.abs(st.d1 - st.d0);
+    if (lane) {
+      len = 0;
+      for (let i = 1; i < sp.length; i++) len += Math.hypot(sp[i]!.x - sp[i - 1]!.x, sp[i]!.n - sp[i - 1]!.n);
+    }
     if (st.edge.leg && len > 1e-6) stops.push({ s, leg: st.edge.leg, crossEnd: s + len });
     pieces.push({ edge: st.edge.id, d0: st.d0, d1: st.d1, s0: s, s1: s + len });
     for (const p of sp) {
@@ -245,6 +288,7 @@ function build(steps: Step[], target: string): Route {
     s += len;
   }
   if (pts.length === 1) pts.push({ ...pts[0]! });
+  const end = lane ? stance(pts, target, lane) : {};
   const points = pts.map((p) => v3(p.x, 0, zOf(p.n)));
   const cum = [0];
   for (let i = 1; i < points.length; i++) cum.push(cum[i - 1]! + Math.hypot(points[i]!.x - points[i - 1]!.x, points[i]!.z - points[i - 1]!.z));
@@ -258,31 +302,31 @@ function build(steps: Step[], target: string): Route {
     pc.s0 *= scale;
     pc.s1 *= scale;
   }
-  return { points, cum, length, stops, end: length, pieces, target };
+  return { points, cum, length, stops, end: length, pieces, target, ...end };
 }
 
 export const START: GraphPos = { edge: 'E', d: 0 };
 
 // Callers reroute only on a sidewalk; the sim holds a new destination until the far curb of a crossing.
-export function routeTo(pos: GraphPos, target: string): Route {
+export function routeTo(pos: GraphPos, target: string, lane?: Lane): Route {
   const st = startOf(pos);
   const best = dijkstra(originOf(st));
-  if (target === 'start') return build(best.get('SE')!.steps, target);
+  if (target === 'start') return build(best.get('SE')!.steps, target, lane);
   const sp = doorSpur(target);
-  if (!sp) return routeLoop(pos);
+  if (!sp) return routeLoop(pos, lane);
   const tail: Step = { edge: sp.edge, d0: 0, d1: sp.edge.len };
-  if (sp.attach < 0) return build([...best.get('XN')!.steps, tail], target);
+  if (sp.attach < 0) return build([...best.get('XN')!.steps, tail], target, lane);
   const host = hostOf(sp.edge);
   const viaA = best.get(host.a)!.cost + sp.attach;
   const viaB = best.get(host.b)!.cost + host.len - sp.attach;
   const back = (st.dir === 1 && sp.attach < st.d) || (st.dir === -1 && sp.attach > st.d) ? TURN_BACK_M : 0;
   const here = st.host.id === host.id ? st.cost + Math.abs(st.d - sp.attach) + back : Infinity;
-  if (here <= Math.min(viaA, viaB)) return build([...st.prefix, { edge: host, d0: st.d, d1: sp.attach }, tail], target);
-  if (viaA <= viaB) return build([...best.get(host.a)!.steps, { edge: host, d0: 0, d1: sp.attach }, tail], target);
-  return build([...best.get(host.b)!.steps, { edge: host, d0: host.len, d1: sp.attach }, tail], target);
+  if (here <= Math.min(viaA, viaB)) return build([...st.prefix, { edge: host, d0: st.d, d1: sp.attach }, tail], target, lane);
+  if (viaA <= viaB) return build([...best.get(host.a)!.steps, { edge: host, d0: 0, d1: sp.attach }, tail], target, lane);
+  return build([...best.get(host.b)!.steps, { edge: host, d0: host.len, d1: sp.attach }, tail], target, lane);
 }
 
-export function routeLoop(pos: GraphPos): Route {
+export function routeLoop(pos: GraphPos, lane?: Lane): Route {
   const st = startOf(pos);
   const steps: Step[] = [...st.prefix];
   let at = st.host;
@@ -301,7 +345,7 @@ export function routeLoop(pos: GraphPos): Route {
     const nx = EDGE_BY_ID.get(LOOP[i]!)!;
     steps.push({ edge: nx, d0: 0, d1: nx.len });
   }
-  return build(steps, 'start');
+  return build(steps, 'start', lane);
 }
 
 export function graphPos(r: Route, s: number): GraphPos {

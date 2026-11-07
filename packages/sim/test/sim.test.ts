@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SCENARIO_IDS, SOUTH_CROSSWALK, WALK, demoById, v3 } from '@lumen/shared';
-import { Sim, LANE_BY_ID, START, ScriptedReviewer, routeLoop, routeTo } from '../src';
+import { DemoHead, Sim, LANE_BY_ID, START, ScriptedReviewer, routeLoop, routeTo, turnSeconds } from '../src';
 
 const LAP_END = 190;
 
@@ -78,9 +78,10 @@ describe('demos', () => {
     const lunch = demoById('lunch')!;
     const sim = new Sim(lunch.scenario, { demo: lunch });
     expect(sim.holdUntil).toBe(lunch.holdS);
-    sim.advanceTo(13.9);
+    const maya = lunch.beats.find((b) => b.kind === 'inbox')!;
+    sim.advanceTo(maya.t - 0.1);
     expect(sim.snapshot().inbox).toHaveLength(0);
-    sim.advanceTo(14.1);
+    sim.advanceTo(maya.t + 0.1);
     expect(sim.snapshot().inbox.map((n) => n.id)).toEqual(['maya-lunch']);
     expect(new Sim('hungry').holdUntil).toBe(WALK.holdS);
   });
@@ -90,6 +91,49 @@ describe('demos', () => {
     const sim = new Sim(look.scenario, { demo: look });
     sim.advanceTo(40);
     expect(sim.people.people.filter((p) => look.absent!.includes(p.id) && p.alive)).toEqual([]);
+  });
+});
+
+describe('the human head', () => {
+  it('a turn takes longer the further it goes, and no turn over 15 degrees is quick', () => {
+    expect(turnSeconds(Math.PI / 9)).toBeCloseTo(0.78, 2);
+    expect(turnSeconds(Math.PI / 3)).toBeCloseTo(1.34, 2);
+    expect(turnSeconds(Math.PI / 2)).toBeCloseTo(1.76, 2);
+    expect(turnSeconds(0.3)).toBeGreaterThanOrEqual(0.6);
+  });
+
+  it('a read holds the head until the brain has reached its level and it has been read', () => {
+    const lv = new Map<string, 'label' | 'card' | 'expanded'>();
+    const head = new DemoHead([{ t: 0, kind: 'gaze', id: 'big-bean', read: { level: 'expanded', s: 1 } }, { t: 0.2, kind: 'glance', dir: 'ahead', holdS: 1 }], 1, 0, 0);
+    const world = (t: number) => ({ t, eye: v3(8.3, 1.68, -40), bodyYaw: 0, speed: 0, stopped: true, anchorOf: () => v3(12, 3, -49), levelOf: (id: string) => lv.get(id) });
+    let t = 0;
+    const run = (to: number): void => {
+      while (t < to) {
+        t += 1 / 60;
+        head.step(world(t), 1 / 60);
+      }
+    };
+    run(4);
+    expect(head.look).toBe('big-bean');
+    lv.set('big-bean', 'expanded');
+    run(4.9);
+    expect(head.look).toBe('big-bean');
+    run(5.2);
+    expect(head.reads[0]!.released).not.toBeNull();
+    expect(head.look).toBeNull();
+  });
+});
+
+describe('the demo lane', () => {
+  it('walks the middle of the pavement, clear of the shelter, and turns to face a door from the stance', () => {
+    const lane = { east: 9.4, west: -9.8, doorStand: 4.4 };
+    const r = routeTo(START, 'big-bean', lane);
+    const n = (p: { z: number }): number => -p.z;
+    expect(r.points.filter((p) => n(p) > 1 && n(p) < 41).every((p) => p.x === 9.4)).toBe(true);
+    expect(r.points[r.points.length - 1]!.x).toBeCloseTo(12.7 - 4.4, 1);
+    expect(r.face).toEqual(v3(1, 0, 0));
+    const shelter = routeLoop(START, lane).points.filter((p) => n(p) > 55.5 && n(p) < 60.5);
+    expect(shelter.every((p) => p.x > 10)).toBe(true);
   });
 });
 
